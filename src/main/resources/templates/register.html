@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>顾客注册 · 纸间校园文创商店</title>
+  <link rel="stylesheet" th:href="@{/css/shop.css}">
+</head>
+<body>
+  <header><span class="brand">纸间</span><span>校园文创商店</span></header>
+  <main>
+    <div class="illustration" aria-hidden="true">
+      <div class="card back"></div>
+      <div class="card front"><span class="stamp"></span><span class="lines"></span></div>
+    </div>
+    <section aria-labelledby="heading">
+      <h1 id="heading">顾客注册</h1>
+      <p class="success" role="status" th:if="${registeredEmail}" th:text="|${registeredEmail} 注册成功。|"></p>
+      <form method="post" th:action="@{/register}">
+        <label for="email">电子邮箱</label>
+        <input id="email" name="email" type="email" autocomplete="email" maxlength="254" required
+               th:value="${email}" th:attr="aria-invalid=${errors.containsKey('email')}" aria-describedby="email-error">
+        <span class="error" id="email-error" th:text="${errors['email']}"></span>
+        <label for="password">密码</label>
+        <input id="password" name="password" type="password" autocomplete="new-password" required
+               th:attr="aria-invalid=${errors.containsKey('password')}" aria-describedby="password-hint password-error">
+        <small id="password-hint">使用 8 至 128 个字符</small>
+        <span class="error" id="password-error" th:text="${errors['password']}"></span>
+        <label for="confirmation">确认密码</label>
+        <input id="confirmation" name="confirmation" type="password" autocomplete="new-password" required
+               th:attr="aria-invalid=${errors.containsKey('confirmation')}" aria-describedby="confirmation-error">
+        <span class="error" id="confirmation-error" th:text="${errors['confirmation']}"></span>
+        <button type="submit">创建账号</button>
+      </form>
+    </section>
+  </main>
+</body>
+</html>
