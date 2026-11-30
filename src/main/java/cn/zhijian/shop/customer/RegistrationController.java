@@ -29,11 +29,6 @@ class RegistrationController {
         this.passwords = passwords;
     }
 
-    @GetMapping("/")
-    String home() {
-        return "redirect:/register";
-    }
-
     @GetMapping("/register")
     String form(Model model) {
         model.addAttribute("errors", Map.of());

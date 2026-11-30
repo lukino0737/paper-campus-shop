@@ -1,10 +1,6 @@
 # 纸间 · 校园文创商店
 
-《网络应用架构设计与开发》课程实验。作者 GitHub 账号为 lukino0737，姓名和学号待补充。
-
-## 功能进度
-
-第一阶段完成顾客注册。访问首页会进入注册页面。顾客填写邮箱、密码并确认密码后，页面会显示注册结果。系统将邮箱去除首尾空白并转换为小写，数据库用唯一约束防止重复注册。密码使用带随机盐的 PBKDF2 哈希存储。
+纸间是一个校园文创商店。顾客可以用邮箱注册、登录，在账号页查看当前登录邮箱并退出。
 
 ![顾客注册页面实测截图](docs/registration.png)
 
@@ -29,18 +25,17 @@ export SHOP_DB_PASSWORD='你的数据库密码'
 
 ## 验证
 
-运行 `./mvnw test` 可用独立的 H2 内存数据库执行 4 项 Web 集成测试，覆盖页面和 CSRF 令牌、成功注册与重复邮箱、无效输入以及缺少令牌的提交。运行 `./mvnw package` 可测试并打包。
-
-本阶段另外在 MySQL 8.4 上运行了打包后的应用，使用两个独立会话同时提交大小写不同的同一邮箱。一个会话收到注册成功提示，另一个收到重复邮箱提示。数据库只产生一行记录。
+运行 `./mvnw test` 执行注册、登录与会话管理的集成测试，使用独立的 H2 内存数据库。运行 `./mvnw package` 测试并打包。
 
 ## 文件说明
 
 | 路径 | 用途 |
 | --- | --- |
 | src/main/java/cn/zhijian/shop/ShopApplication.java | 应用入口 |
-| src/main/java/cn/zhijian/shop/RegistrationSecurity.java | 注册页面访问规则、表单保护与密码编码 |
+| src/main/java/cn/zhijian/shop/ShopSecurity.java | 账号认证、页面访问控制与密码编码 |
 | src/main/java/cn/zhijian/shop/customer/RegistrationController.java | 注册表单校验与顾客写入 |
+| src/main/java/cn/zhijian/shop/customer/AccountController.java | 登录页与账号页 |
 | src/main/resources/schema.sql | 顾客表和邮箱唯一约束 |
-| src/main/resources/templates/register.html | 注册表单和结果反馈 |
+| src/main/resources/templates/ | 注册、登录与账号页面 |
 | src/main/resources/static/css/shop.css | 注册页面样式 |
-| src/test/java/cn/zhijian/shop/customer/RegistrationTests.java | 注册功能集成测试 |
+| src/test/java/cn/zhijian/shop/customer/ | 顾客账号集成测试 |

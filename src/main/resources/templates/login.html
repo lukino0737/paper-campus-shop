@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>顾客登录 · 纸间校园文创商店</title>
+  <link rel="stylesheet" th:href="@{/css/shop.css}">
+</head>
+<body>
+  <header th:replace="~{storefront :: header}"></header>
+  <main>
+    <div th:replace="~{storefront :: illustration}"></div>
+    <section aria-labelledby="heading">
+      <h1 id="heading">顾客登录</h1>
+      <p class="error" role="alert" th:if="${param.error != null}">邮箱或密码不正确，请重试。</p>
+      <p class="success" role="status" th:if="${param.logout != null}">已退出登录。</p>
+      <form method="post" th:action="@{/login}">
+        <label for="email">电子邮箱</label>
+        <input id="email" name="email" type="email" autocomplete="username" maxlength="254" required>
+        <label for="password">密码</label>
+        <input id="password" name="password" type="password" autocomplete="current-password" required>
+        <button type="submit">登录</button>
+      </form>
+      <p>还没有账号？<a th:href="@{/register}">创建账号</a></p>
+    </section>
+  </main>
+</body>
+</html>

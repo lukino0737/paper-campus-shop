@@ -7,12 +7,9 @@
   <link rel="stylesheet" th:href="@{/css/shop.css}">
 </head>
 <body>
-  <header><span class="brand">纸间</span><span>校园文创商店</span></header>
+  <header th:replace="~{storefront :: header}"></header>
   <main>
-    <div class="illustration" aria-hidden="true">
-      <div class="card back"></div>
-      <div class="card front"><span class="stamp"></span><span class="lines"></span></div>
-    </div>
+    <div th:replace="~{storefront :: illustration}"></div>
     <section aria-labelledby="heading">
       <h1 id="heading">顾客注册</h1>
       <p class="success" role="status" th:if="${registeredEmail}" th:text="|${registeredEmail} 注册成功。|"></p>
@@ -32,6 +29,7 @@
         <span class="error" id="confirmation-error" th:text="${errors['confirmation']}"></span>
         <button type="submit">创建账号</button>
       </form>
+      <p>已有账号？<a th:href="@{/login}">去登录</a></p>
     </section>
   </main>
 </body>

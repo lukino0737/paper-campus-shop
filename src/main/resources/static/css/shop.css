@@ -31,3 +31,5 @@ button:hover { background: #193c30; }
   .illustration { display: none; }
   section { max-width: none; }
 }
+a { color: #284e40; text-underline-offset: .2em; }
+.account-email { overflow-wrap: anywhere; }
