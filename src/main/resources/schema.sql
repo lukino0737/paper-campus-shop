@@ -4,3 +4,8 @@ CREATE TABLE IF NOT EXISTS customers (
     password_hash VARCHAR(255) NOT NULL,
     created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
+
+CREATE TABLE IF NOT EXISTS shop_admins (
+    customer_id BIGINT PRIMARY KEY,
+    FOREIGN KEY (customer_id) REFERENCES customers(id) ON DELETE CASCADE
+);

@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>管理后台 · 纸间校园文创商店</title>
+  <link rel="stylesheet" th:href="@{/css/shop.css}">
+</head>
+<body>
+  <header th:replace="~{storefront :: header}"></header>
+  <main>
+    <div th:replace="~{storefront :: illustration}"></div>
+    <section aria-labelledby="heading">
+      <h1 id="heading">管理后台</h1>
+      <p>当前管理员</p>
+      <p class="account-email" th:text="${email}"></p>
+      <p><a th:href="@{/account}">返回我的账号</a></p>
+      <form method="post" th:action="@{/logout}">
+        <button type="submit">退出登录</button>
+      </form>
+    </section>
+  </main>
+</body>
+</html>

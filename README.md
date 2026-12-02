@@ -21,11 +21,22 @@ export SHOP_DB_PASSWORD='你的数据库密码'
 ./mvnw spring-boot:run
 ```
 
-打开 <http://localhost:8080/register>。首次启动会创建 customers 表。在 Windows 上可使用 mvnw.cmd。
+打开 <http://localhost:8080/register>。首次启动会创建账号与管理员授权表。在 Windows 上可使用 mvnw.cmd。
+
+## 管理员访问
+
+管理员和顾客共用登录页。新注册的账号默认为普通顾客。由数据库维护者核对已注册的账号归属后，在商店数据库中执行以下语句，将示例邮箱替换为实际邮箱。
+
+```sql
+INSERT INTO shop_admins (customer_id)
+SELECT id FROM customers WHERE email = 'manager@example.org';
+```
+
+首次授权应插入一行。管理员重新登录后，在「我的账号」点击「进入管理后台」，或直接访问 `/admin`。授权在登录时读取。删除对应授权记录后，该账号下次登录将恢复为普通顾客，已经登录的会话在退出或到期前仍保留原权限。
 
 ## 验证
 
-运行 `./mvnw test` 执行注册、登录与会话管理的集成测试，使用独立的 H2 内存数据库。运行 `./mvnw package` 测试并打包。
+运行 `./mvnw test` 执行注册、登录、会话管理与后台访问控制的集成测试，使用独立的 H2 内存数据库。运行 `./mvnw package` 测试并打包。
 
 ## 文件说明
 
@@ -35,7 +46,8 @@ export SHOP_DB_PASSWORD='你的数据库密码'
 | src/main/java/cn/zhijian/shop/ShopSecurity.java | 账号认证、页面访问控制与密码编码 |
 | src/main/java/cn/zhijian/shop/customer/RegistrationController.java | 注册表单校验与顾客写入 |
 | src/main/java/cn/zhijian/shop/customer/AccountController.java | 登录页与账号页 |
-| src/main/resources/schema.sql | 顾客表和邮箱唯一约束 |
+| src/main/java/cn/zhijian/shop/admin/AdminController.java | 管理后台首页 |
+| src/main/resources/schema.sql | 顾客表与管理员授权表 |
 | src/main/resources/templates/ | 注册、登录与账号页面 |
 | src/main/resources/static/css/shop.css | 注册页面样式 |
 | src/test/java/cn/zhijian/shop/customer/ | 顾客账号集成测试 |

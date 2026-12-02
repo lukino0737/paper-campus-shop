@@ -2,6 +2,8 @@ package cn.zhijian.shop.customer;
 
 import java.security.Principal;
 
+import jakarta.servlet.http.HttpServletRequest;
+
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -19,8 +21,9 @@ class AccountController {
     }
 
     @GetMapping("/account")
-    String account(Principal principal, Model model) {
+    String account(Principal principal, HttpServletRequest request, Model model) {
         model.addAttribute("email", principal.getName());
+        model.addAttribute("admin", request.isUserInRole("ADMIN"));
         return "account";
     }
 }
