@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>商品目录 · 纸间</title>
+  <link rel="stylesheet" th:href="@{/css/shop.css}">
+</head>
+<body>
+  <header th:replace="~{storefront :: header}"></header>
+  <main class="catalog">
+    <nav><a th:href="@{/admin}">返回管理后台</a></nav>
+    <div class="catalog-heading">
+      <h1>商品目录</h1>
+      <a class="primary-link" th:href="@{/admin/products/new}">新增商品</a>
+    </div>
+    <p class="success" role="status" th:if="${notice}" th:text="${notice}"></p>
+    <p th:if="${products.isEmpty()}">目录里还没有商品。</p>
+    <div class="catalog-scroll" th:unless="${products.isEmpty()}">
+      <table aria-label="商品目录">
+        <thead><tr><th>商品名称</th><th>价格（元）</th><th>库存</th><th>状态</th><th>操作</th></tr></thead>
+        <tbody>
+          <tr th:each="product : ${products}">
+            <th scope="row" th:text="${product.name}"></th>
+            <td th:text="${product.price.toPlainString()}"></td>
+            <td th:text="${product.stock}"></td>
+            <td th:text="${product.onSale ? '在售' : '已下架'}"></td>
+            <td><a th:href="@{/admin/products/{id}/edit(id=${product.id})}" th:attr="aria-label=|${product.name}，编辑|">编辑</a></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </main>
+</body>
+</html>

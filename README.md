@@ -34,9 +34,13 @@ SELECT id FROM customers WHERE email = 'manager@example.org';
 
 首次授权应插入一行。管理员重新登录后，在「我的账号」点击「进入管理后台」，或直接访问 `/admin`。授权在登录时读取。删除对应授权记录后，该账号下次登录将恢复为普通顾客，已经登录的会话在退出或到期前仍保留原权限。
 
+## 商品目录
+
+在管理后台选择「商品目录管理」可以新增商品、修改名称、价格与库存。编辑时取消勾选「上架销售」即可下架，再次勾选可恢复在售。确认删除后商品从目录移除，数据库保留商品编号和记录，供历史单据引用。
+
 ## 验证
 
-运行 `./mvnw test` 执行注册、登录、会话管理与后台访问控制的集成测试，使用独立的 H2 内存数据库。运行 `./mvnw package` 测试并打包。
+运行 `./mvnw test` 执行注册、登录、会话管理、后台访问控制与商品维护的集成测试，使用独立的 H2 内存数据库。运行 `./mvnw package` 测试并打包。
 
 ## 文件说明
 
@@ -47,7 +51,8 @@ SELECT id FROM customers WHERE email = 'manager@example.org';
 | src/main/java/cn/zhijian/shop/customer/RegistrationController.java | 注册表单校验与顾客写入 |
 | src/main/java/cn/zhijian/shop/customer/AccountController.java | 登录页与账号页 |
 | src/main/java/cn/zhijian/shop/admin/AdminController.java | 管理后台首页 |
-| src/main/resources/schema.sql | 顾客表与管理员授权表 |
-| src/main/resources/templates/ | 注册、登录与账号页面 |
-| src/main/resources/static/css/shop.css | 注册页面样式 |
+| src/main/java/cn/zhijian/shop/admin/ProductController.java | 商品目录维护 |
+| src/main/resources/schema.sql | 账号、管理员授权与商品表 |
+| src/main/resources/templates/ | 账号和管理后台页面 |
+| src/main/resources/static/css/shop.css | 网站页面样式 |
 | src/test/java/cn/zhijian/shop/customer/ | 顾客账号集成测试 |

@@ -33,3 +33,20 @@ button:hover { background: #193c30; }
 }
 a { color: #284e40; text-underline-offset: .2em; }
 .account-email { overflow-wrap: anywhere; }
+.catalog { display: block; }
+.catalog nav { margin-bottom: 1.4rem; }
+.catalog-heading { display: flex; justify-content: space-between; align-items: center; gap: 1rem; margin-bottom: 1.5rem; }
+.catalog-heading h1 { margin: 0; }
+.primary-link { padding: .7rem 1rem; border-radius: .3rem; background: #284e40; color: white; text-decoration: none; }
+.catalog-scroll { overflow-x: auto; }
+.catalog table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.catalog th, .catalog td { padding: .85rem .6rem; text-align: left; border-bottom: 1px solid #d4d8c9; }
+.catalog thead { background: #e7ecdf; }
+.catalog tbody th { min-width: 8rem; overflow-wrap: anywhere; }
+.catalog td { white-space: nowrap; }
+.product-editor { max-width: 34rem; }
+.sale-toggle { display: flex; align-items: center; gap: .45rem; }
+.sale-toggle input { min-height: auto; width: 1.15rem; height: 1.15rem; accent-color: #284e40; }
+.product-editor details { margin-top: 2rem; padding-top: 1rem; border-top: 1px solid #d4d8c9; }
+.product-editor summary { cursor: pointer; color: #943723; }
+.product-editor .delete-product { margin: 0; background: #843927; }

@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title th:text="|${id == null ? '新增商品' : '编辑商品'} · 纸间|"></title>
+  <link rel="stylesheet" th:href="@{/css/shop.css}">
+</head>
+<body>
+  <header th:replace="~{storefront :: header}"></header>
+  <main class="catalog product-editor">
+    <nav><a th:href="@{/admin/products}">返回商品目录</a></nav>
+    <h1 th:text="${id == null ? '新增商品' : '编辑商品'}"></h1>
+    <p class="error" role="alert" th:if="${warning}" th:text="${warning}"></p>
+    <form method="post" th:action="${id == null} ? @{/admin/products} : @{/admin/products/{id}(id=${id})}">
+      <input th:if="${id != null}" type="hidden" name="version" th:value="${version}">
+      <label for="name">商品名称</label>
+      <input id="name" name="name" th:value="${input.name}" required aria-describedby="name-error">
+      <span class="error" id="name-error" th:text="${errors['name']}"></span>
+      <label for="price">价格（元）</label>
+      <input id="price" name="price" type="text" inputmode="decimal" th:value="${input.price}" required aria-describedby="price-error">
+      <span class="error" id="price-error" th:text="${errors['price']}"></span>
+      <label for="stock">库存（件）</label>
+      <input id="stock" name="stock" type="text" inputmode="numeric" th:value="${input.stock}" required aria-describedby="stock-error">
+      <span class="error" id="stock-error" th:text="${errors['stock']}"></span>
+      <label class="sale-toggle"><input type="checkbox" name="onSale" value="true" th:checked="${input.onSale}"> 上架销售</label>
+      <button type="submit">保存商品</button>
+    </form>
+    <details th:if="${id != null}">
+      <summary>删除商品</summary>
+      <p>删除后将从目录移除。若要稍后重新上架，请取消勾选「上架销售」并保存。</p>
+      <form method="post" th:action="@{/admin/products/{id}/delete(id=${id})}">
+        <input type="hidden" name="version" th:value="${version}">
+        <button class="delete-product" type="submit">确认删除商品</button>
+      </form>
+    </details>
+  </main>
+</body>
+</html>
