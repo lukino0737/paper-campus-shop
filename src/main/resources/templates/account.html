@@ -14,6 +14,7 @@
       <h1 id="heading">我的账号</h1>
       <p>当前登录邮箱</p>
       <p class="account-email" th:text="${email}"></p>
+      <p><a th:href="@{/}">浏览商品</a></p>
       <p th:if="${admin}"><a th:href="@{/admin}">进入管理后台</a></p>
       <form method="post" th:action="@{/logout}">
         <button type="submit">退出登录</button>

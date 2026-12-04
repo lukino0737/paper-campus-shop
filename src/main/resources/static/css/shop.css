@@ -50,3 +50,17 @@ a { color: #284e40; text-underline-offset: .2em; }
 .product-editor details { margin-top: 2rem; padding-top: 1rem; border-top: 1px solid #d4d8c9; }
 .product-editor summary { cursor: pointer; color: #943723; }
 .product-editor .delete-product { margin: 0; background: #843927; }
+a.brand { color: inherit; text-decoration: none; }
+.shop .catalog-heading nav, .search-summary { display: flex; align-items: baseline; gap: 1rem; margin: 0; }
+.product-search { max-width: 34rem; }
+.product-search label { margin-top: 0; }
+.search-controls { display: flex; gap: .5rem; }
+.search-controls input { flex: 1; }
+.search-controls button { margin: 0; padding-inline: 1.4rem; }
+.shop-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr)); gap: 1rem; padding: 0; margin: 2rem 0; list-style: none; }
+.shop-grid li { display: flex; flex-direction: column; justify-content: space-between; gap: 1.75rem; padding: 1.25rem; border: 1px solid #d4d8c9; border-top: 3px solid #587561; border-radius: .3rem; background: #fffcf4; }
+.shop-grid h2 { margin: 0; font: 650 1.35rem/1.4 "Songti SC", "Noto Serif CJK SC", serif; overflow-wrap: anywhere; }
+.product-facts { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: .5rem; font-variant-numeric: tabular-nums; }
+.product-facts strong { font-size: 1.2rem; }
+.product-facts span, .search-summary { color: #536456; font-size: .9rem; }
+.shop-empty { padding-block: 1.5rem; }

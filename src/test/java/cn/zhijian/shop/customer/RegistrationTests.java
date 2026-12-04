@@ -36,7 +36,6 @@ class RegistrationTests {
 
     @Test
     void rendersRegistrationFormWithCsrf() throws Exception {
-        mvc.perform(get("/")).andExpect(redirectedUrl("/register"));
         mvc.perform(get("/register")).andExpect(status().isOk())
                 .andExpect(content().string(containsString("创建账号")))
                 .andExpect(content().string(containsString("_csrf")));
