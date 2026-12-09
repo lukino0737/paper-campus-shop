@@ -1,0 +1,58 @@
+package cn.zhijian.shop.customer;
+
+import java.security.Principal;
+import java.util.UUID;
+
+import org.springframework.stereotype.Controller;
+import org.springframework.ui.Model;
+import org.springframework.web.bind.annotation.*;
+import org.springframework.web.servlet.mvc.support.RedirectAttributes;
+
+@Controller
+class CheckoutController {
+    private final CheckoutService checkout;
+
+    CheckoutController(CheckoutService checkout) {
+        this.checkout = checkout;
+    }
+
+    @GetMapping("/checkout")
+    String review(Principal principal, Model model, RedirectAttributes redirect) {
+        var preview = checkout.preview(principal.getName());
+        if (preview.items().isEmpty()) {
+            redirect.addFlashAttribute("notice", "当前没有可结算的商品，请检查购物车。");
+            return "redirect:/cart";
+        }
+        model.addAttribute("preview", preview);
+        model.addAttribute("checkoutKey", UUID.randomUUID());
+        if (!model.containsAttribute("shipping")) {
+            model.addAttribute("shipping", new Shipping("", "", ""));
+        }
+        return "checkout";
+    }
+
+    @PostMapping("/checkout")
+    String place(Principal principal, @RequestParam UUID checkoutKey, @RequestParam String fingerprint,
+                 @ModelAttribute Shipping shipping, RedirectAttributes redirect) {
+        String warning = shipping.validationError();
+        if (warning == null) {
+            try {
+                long id = checkout.place(principal.getName(), checkoutKey, fingerprint, shipping);
+                return "redirect:/orders/" + id;
+            } catch (CheckoutService.CartChanged changed) {
+                warning = "商品或购物车已更新，请重新确认明细和金额。";
+            }
+        }
+        redirect.addFlashAttribute("shipping", shipping);
+        redirect.addFlashAttribute("warning", warning);
+        return "redirect:/checkout";
+    }
+
+    @GetMapping("/orders/{id}")
+    String confirmation(Principal principal, @PathVariable long id, Model model) {
+        var order = checkout.order(principal.getName(), id);
+        model.addAttribute("order", order);
+        model.addAttribute("lines", checkout.lines(order));
+        return "order-confirmation";
+    }
+}

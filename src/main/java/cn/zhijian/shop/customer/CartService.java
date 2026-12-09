@@ -25,18 +25,24 @@ class CartService {
         }
     }
 
-    List<Item> items(String email) {
-        return db.sql("""
+    private static final String CART_ITEMS = """
                 SELECT p.id AS product_id, p.name, p.price, p.stock,
                        (p.on_sale AND NOT p.deleted) AS listed, i.quantity
                 FROM cart_items i JOIN products p ON p.id = i.product_id
                 JOIN customers c ON c.id = i.customer_id
                 WHERE c.email = ? ORDER BY p.id DESC
-                """).param(email).query(Item.class).list();
+                """;
+
+    List<Item> items(String email) {
+        return db.sql(CART_ITEMS).param(email).query(Item.class).list();
+    }
+
+    List<Item> lockedItems(String email) {
+        return db.sql(CART_ITEMS + " FOR UPDATE").param(email).query(Item.class).list();
     }
 
     // Serialize changes to a customer's cart, including the first insert for a product.
-    private long lockCart(String email) {
+    long lockCart(String email) {
         return db.sql("SELECT id FROM customers WHERE email = ? FOR UPDATE")
                 .param(email).query(Long.class).single();
     }

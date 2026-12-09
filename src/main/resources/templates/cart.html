@@ -36,6 +36,7 @@
       </li>
     </ul>
     <p class="cart-total" th:text="|可购商品合计 ¥${total}|"></p>
+    <p class="checkout-link" th:if="${canCheckout}"><a class="primary-link" th:href="@{/checkout}">去结算</a></p>
   </main>
 </body>
 </html>

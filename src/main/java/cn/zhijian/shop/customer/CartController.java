@@ -23,6 +23,7 @@ class CartController {
         var total = items.stream().filter(CartService.Item::available).map(CartService.Item::subtotal)
                 .reduce(BigDecimal.ZERO.setScale(2), BigDecimal::add);
         model.addAttribute("items", items);
+        model.addAttribute("canCheckout", total.signum() > 0);
         model.addAttribute("total", total.toPlainString());
         return "cart";
     }

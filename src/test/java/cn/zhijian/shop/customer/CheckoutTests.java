@@ -1,0 +1,104 @@
+package cn.zhijian.shop.customer;
+
+import java.util.UUID;
+
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
+import org.springframework.test.web.servlet.setup.MockMvcBuilders;
+import org.springframework.web.context.WebApplicationContext;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.hamcrest.Matchers.containsString;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.*;
+import static org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
+
+@SpringBootTest(properties = {
+        "spring.datasource.url=jdbc:h2:mem:checkout;MODE=MySQL",
+        "spring.datasource.username=sa", "spring.datasource.password="
+})
+class CheckoutTests {
+    @Autowired WebApplicationContext context;
+    @Autowired JdbcClient db;
+    MockMvc mvc;
+
+    @BeforeEach
+    void setUp() {
+        mvc = MockMvcBuilders.webAppContextSetup(context).apply(springSecurity()).build();
+        for (String table : new String[]{"order_items", "shop_orders", "cart_items", "products", "customers"}) {
+            db.sql("DELETE FROM " + table).update();
+        }
+        db.sql("INSERT INTO customers(id,email,password_hash) VALUES (1,'buyer','unused'),(2,'other','unused')").update();
+        db.sql("""
+                INSERT INTO products(id,name,price,stock,on_sale)
+                VALUES (1,'校园明信片',8.90,3,TRUE),(2,'帆布包',20.00,1,FALSE)
+                """).update();
+        db.sql("INSERT INTO cart_items VALUES (1,1,2),(1,2,1),(2,1,1)").update();
+    }
+
+    record Form(UUID key, String fingerprint) {}
+
+    private Form review() throws Exception {
+        var model = mvc.perform(get("/checkout").with(user("buyer")))
+                .andExpect(status().isOk()).andExpect(content().string(containsString("应付合计 ¥17.80")))
+                .andReturn().getModelAndView().getModel();
+        var preview = (CheckoutService.Preview) model.get("preview");
+        return new Form((UUID) model.get("checkoutKey"), preview.fingerprint());
+    }
+
+    private MockHttpServletRequestBuilder submit(Form form, String phone) {
+        return post("/checkout").with(user("buyer")).with(csrf()).param("checkoutKey", form.key().toString())
+                .param("fingerprint", form.fingerprint()).param("recipient", "陈同学").param("phone", phone)
+                .param("address", "校园东门收发室");
+    }
+
+    @Test
+    void createsOnePrivatePendingOrderWithOriginalPricesAndShipping() throws Exception {
+        Form form = review();
+        String receipt = mvc.perform(submit(form, "13800000000")).andExpect(status().is3xxRedirection())
+                .andReturn().getResponse().getRedirectedUrl();
+        assertThat(receipt).startsWith("/orders/");
+        mvc.perform(submit(form, "13800000000")).andExpect(redirectedUrl(receipt));
+        assertThat(db.sql("SELECT COUNT(*) FROM shop_orders").query(Integer.class).single()).isOne();
+        assertThat(db.sql("SELECT stock FROM products WHERE id=1").query(Integer.class).single()).isEqualTo(3);
+        assertThat(db.sql("SELECT product_id FROM cart_items WHERE customer_id=1").query(Long.class).list())
+                .containsExactly(2L);
+        assertThat(db.sql("SELECT quantity FROM cart_items WHERE customer_id=2").query(Integer.class).single()).isOne();
+        db.sql("UPDATE products SET name='新版',price=12.50,deleted=TRUE WHERE id=1").update();
+        mvc.perform(get(receipt).with(user("buyer"))).andExpect(status().isOk())
+                .andExpect(content().string(containsString("待付款")))
+                .andExpect(content().string(containsString("校园明信片")))
+                .andExpect(content().string(containsString("¥8.90 × 2 件")))
+                .andExpect(content().string(containsString("校园东门收发室")));
+        mvc.perform(get(receipt).with(user("other"))).andExpect(status().isNotFound());
+        mvc.perform(get(receipt)).andExpect(status().is3xxRedirection());
+    }
+
+    @Test
+    void requiresNewConfirmationAfterPriceOrAvailabilityChanges() throws Exception {
+        Form form = review();
+        db.sql("UPDATE products SET price=10 WHERE id=1").update();
+        mvc.perform(submit(form, "13800000000")).andExpect(redirectedUrl("/checkout"))
+                .andExpect(flash().attributeExists("warning", "shipping"));
+        db.sql("UPDATE products SET stock=0 WHERE id=1").update();
+        mvc.perform(submit(form, "13800000000")).andExpect(redirectedUrl("/checkout"));
+        mvc.perform(get("/checkout").with(user("buyer"))).andExpect(redirectedUrl("/cart"));
+        assertThat(db.sql("SELECT COUNT(*) FROM shop_orders").query(Integer.class).single()).isZero();
+        assertThat(db.sql("SELECT COUNT(*) FROM cart_items").query(Integer.class).single()).isEqualTo(3);
+    }
+
+    @Test
+    void rejectsInvalidShippingAndRequiresLoginAndCsrf() throws Exception {
+        mvc.perform(get("/checkout")).andExpect(status().is3xxRedirection());
+        mvc.perform(post("/checkout").with(user("buyer"))).andExpect(status().isForbidden());
+        mvc.perform(submit(review(), "123")).andExpect(redirectedUrl("/checkout"))
+                .andExpect(flash().attributeExists("warning", "shipping"));
+        assertThat(db.sql("SELECT COUNT(*) FROM shop_orders").query(Integer.class).single()).isZero();
+    }
+}

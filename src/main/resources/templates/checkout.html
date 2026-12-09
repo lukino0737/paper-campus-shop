@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>确认订单 · 纸间校园文创商店</title>
+  <link rel="stylesheet" th:href="@{/css/shop.css}">
+</head>
+<body>
+  <header th:replace="~{storefront :: header}"></header>
+  <main class="catalog cart">
+    <div class="catalog-heading"><h1>确认订单</h1><a th:href="@{/cart}">返回购物车</a></div>
+    <p class="error" role="alert" th:if="${warning}" th:text="${warning}"></p>
+    <ul class="cart-items">
+      <li th:each="item : ${preview.items}">
+        <h2 th:text="${item.name}"></h2>
+        <p th:text="|¥${item.price.toPlainString()} × ${item.quantity} 件|"></p>
+        <p th:text="|小计 ¥${item.subtotal().toPlainString()}|"></p>
+      </li>
+    </ul>
+    <p class="cart-total" th:text="|应付合计 ¥${preview.total.toPlainString()}|"></p>
+    <h2>收货信息</h2>
+    <form method="post" th:action="@{/checkout}">
+      <input type="hidden" name="checkoutKey" th:value="${checkoutKey}">
+      <input type="hidden" name="fingerprint" th:value="${preview.fingerprint}">
+      <label for="recipient">收货人</label>
+      <input id="recipient" name="recipient" autocomplete="name" maxlength="80" required th:value="${shipping.recipient}">
+      <label for="phone">联系电话</label>
+      <input id="phone" name="phone" type="tel" autocomplete="tel" maxlength="32" required th:value="${shipping.phone}">
+      <label for="address">详细收货地址</label>
+      <input id="address" name="address" autocomplete="street-address" maxlength="300" required th:value="${shipping.address}">
+      <button type="submit">确认并创建订单</button>
+    </form>
+  </main>
+</body>
+</html>

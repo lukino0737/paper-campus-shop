@@ -28,3 +28,28 @@ CREATE TABLE IF NOT EXISTS cart_items (
     FOREIGN KEY (customer_id) REFERENCES customers(id) ON DELETE CASCADE,
     FOREIGN KEY (product_id) REFERENCES products(id)
 );
+
+CREATE TABLE IF NOT EXISTS shop_orders (
+    id BIGINT PRIMARY KEY AUTO_INCREMENT,
+    customer_id BIGINT NOT NULL,
+    checkout_key CHAR(36) NOT NULL,
+    status VARCHAR(24) NOT NULL DEFAULT 'PENDING_PAYMENT',
+    recipient VARCHAR(80) NOT NULL,
+    phone VARCHAR(32) NOT NULL,
+    address VARCHAR(300) NOT NULL,
+    total DECIMAL(32, 2) NOT NULL,
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    UNIQUE (customer_id, checkout_key),
+    FOREIGN KEY (customer_id) REFERENCES customers(id)
+);
+
+CREATE TABLE IF NOT EXISTS order_items (
+    order_id BIGINT NOT NULL,
+    product_id BIGINT NOT NULL,
+    product_name VARCHAR(120) NOT NULL,
+    unit_price DECIMAL(10, 2) NOT NULL,
+    quantity INT NOT NULL CHECK (quantity > 0),
+    PRIMARY KEY (order_id, product_id),
+    FOREIGN KEY (order_id) REFERENCES shop_orders(id),
+    FOREIGN KEY (product_id) REFERENCES products(id)
+);

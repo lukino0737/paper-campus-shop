@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>订单详情 · 纸间校园文创商店</title>
+  <link rel="stylesheet" th:href="@{/css/shop.css}">
+</head>
+<body>
+  <header th:replace="~{storefront :: header}"></header>
+  <main class="catalog cart receipt">
+    <div class="catalog-heading"><h1>订单详情</h1><a th:href="@{/}">继续选购</a></div>
+    <p th:text="|订单号 #${order.id}|"></p>
+    <p class="success" th:if="${order.status == 'PENDING_PAYMENT'}">待付款</p>
+    <h2>收货信息</h2>
+    <p th:text="|${order.recipient} · ${order.phone}|"></p>
+    <p th:text="${order.address}"></p>
+    <h2>商品明细</h2>
+    <ul class="cart-items">
+      <li th:each="line : ${lines}">
+        <strong th:text="${line.productName}"></strong>
+        <p th:text="|¥${line.unitPrice.toPlainString()} × ${line.quantity} 件|"></p>
+      </li>
+    </ul>
+    <p class="cart-total" th:text="|应付合计 ¥${order.total.toPlainString()}|"></p>
+  </main>
+</body>
+</html>
