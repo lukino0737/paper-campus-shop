@@ -17,13 +17,13 @@ class StorefrontController {
         this.db = db;
     }
 
-    public record Listing(String name, BigDecimal price, int stock) {}
+    public record Listing(long id, String name, BigDecimal price, int stock) {}
 
     @GetMapping("/")
     String browse(@RequestParam(defaultValue = "") String q, Principal principal, Model model) {
         String keyword = q.strip();
         var products = db.sql("""
-                SELECT name, price, stock FROM products
+                SELECT id, name, price, stock FROM products
                 WHERE on_sale = TRUE AND deleted = FALSE AND LOCATE(LOWER(?), LOWER(name)) > 0
                 ORDER BY id DESC
                 """).param(keyword).query(Listing.class).list();

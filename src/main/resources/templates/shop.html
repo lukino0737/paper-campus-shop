@@ -12,6 +12,7 @@
     <div class="catalog-heading">
       <h1>商品浏览</h1>
       <nav aria-label="账号">
+        <a th:if="${signedIn}" th:href="@{/cart}">购物车</a>
         <a th:if="${signedIn}" th:href="@{/account}">我的账号</a>
         <th:block th:unless="${signedIn}">
           <a th:href="@{/login}">登录</a>
@@ -39,6 +40,10 @@
           <strong th:text="|¥${product.price.toPlainString()}|"></strong>
           <span th:text="${product.stock == 0 ? '暂时缺货' : '库存 ' + product.stock + ' 件'}"></span>
         </div>
+        <form th:if="${signedIn and product.stock > 0}" method="post" th:action="@{/cart/{id}/add(id=${product.id})}">
+          <button class="add-to-cart" type="submit">加入购物车</button>
+        </form>
+        <a th:if="${!signedIn and product.stock > 0}" th:href="@{/login}">登录后加购</a>
       </li>
     </ul>
   </main>

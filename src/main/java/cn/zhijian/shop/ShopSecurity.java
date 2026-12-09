@@ -41,7 +41,7 @@ class ShopSecurity {
         return http.authorizeHttpRequests(requests -> requests
                 .requestMatchers("/", "/login", "/register", "/css/**", "/error").permitAll()
                 .requestMatchers("/admin", "/admin/**").hasRole("ADMIN")
-                .requestMatchers("/account").authenticated()
+                .requestMatchers("/account", "/cart", "/cart/**").authenticated()
                 .anyRequest().denyAll())
                 .formLogin(form -> form.loginPage("/login").usernameParameter("email")
                         .defaultSuccessUrl("/account").permitAll())
