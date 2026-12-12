@@ -48,6 +48,20 @@ class CheckoutController {
         return "redirect:/checkout";
     }
 
+    @PostMapping("/orders/{id}/pay")
+    String pay(Principal principal, @PathVariable long id, @RequestParam CheckoutService.PaymentOutcome outcome,
+               RedirectAttributes redirect) {
+        try {
+            checkout.pay(principal.getName(), id, outcome);
+            if (outcome == CheckoutService.PaymentOutcome.FAILURE) {
+                redirect.addFlashAttribute("paymentError", "模拟支付失败，请重试。");
+            }
+        } catch (CheckoutService.UnavailableItem unavailable) {
+            redirect.addFlashAttribute("paymentError", unavailable.getMessage());
+        }
+        return "redirect:/orders/" + id;
+    }
+
     @GetMapping("/orders/{id}")
     String confirmation(Principal principal, @PathVariable long id, Model model) {
         var order = checkout.order(principal.getName(), id);

@@ -12,6 +12,7 @@
     <div class="catalog-heading"><h1>订单详情</h1><a th:href="@{/}">继续选购</a></div>
     <p th:text="|订单号 #${order.id}|"></p>
     <p class="success" th:if="${order.status == 'PENDING_PAYMENT'}">待付款</p>
+    <p class="success" role="status" th:if="${order.status == 'PENDING_SHIPMENT'}">模拟支付成功，待发货</p>
     <h2>收货信息</h2>
     <p th:text="|${order.recipient} · ${order.phone}|"></p>
     <p th:text="${order.address}"></p>
@@ -22,7 +23,15 @@
         <p th:text="|¥${line.unitPrice.toPlainString()} × ${line.quantity} 件|"></p>
       </li>
     </ul>
-    <p class="cart-total" th:text="|应付合计 ¥${order.total.toPlainString()}|"></p>
+    <p class="cart-total" th:text="|${order.status == 'PENDING_PAYMENT' ? '应付合计' : '已付合计'} ¥${order.total.toPlainString()}|"></p>
+    <form th:if="${order.status == 'PENDING_PAYMENT'}" method="post"
+          th:action="@{/orders/{id}/pay(id=${order.id})}" class="payment">
+      <p class="error" role="alert" th:if="${paymentError}" th:text="${paymentError}"></p>
+      <div class="payment-actions">
+        <button type="submit" name="outcome" value="SUCCESS">模拟支付成功</button>
+        <button type="submit" name="outcome" value="FAILURE">模拟支付失败</button>
+      </div>
+    </form>
   </main>
 </body>
 </html>

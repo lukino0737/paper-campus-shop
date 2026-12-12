@@ -26,7 +26,7 @@ class CheckoutService {
 
     public record Preview(List<CartService.Item> items, BigDecimal total, String fingerprint) {}
     public record Order(long id, String status, String recipient, String phone, String address, BigDecimal total) {}
-    public record Line(String productName, BigDecimal unitPrice, int quantity) {}
+    public record Line(long productId, String productName, BigDecimal unitPrice, int quantity) {}
     static class CartChanged extends RuntimeException {}
 
     Preview preview(String email) {
@@ -82,16 +82,53 @@ class CheckoutService {
         return orderId;
     }
 
-    Order order(String email, long id) {
-        return db.sql("""
+    private static final String OWNED_ORDER = """
                 SELECT o.id, o.status, o.recipient, o.phone, o.address, o.total FROM shop_orders o
                 JOIN customers c ON c.id = o.customer_id WHERE o.id = ? AND c.email = ?
-                """).params(id, email).query(Order.class).optional()
+                """;
+
+    Order order(String email, long id) {
+        return findOrder(OWNED_ORDER, email, id);
+    }
+
+    private Order findOrder(String sql, String email, long id) {
+        return db.sql(sql).params(id, email).query(Order.class).optional()
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
     }
 
     List<Line> lines(Order order) {
-        return db.sql("SELECT product_name, unit_price, quantity FROM order_items WHERE order_id = ? ORDER BY product_id DESC")
+        return db.sql("""
+                SELECT product_id, product_name, unit_price, quantity FROM order_items
+                WHERE order_id = ? ORDER BY product_id DESC
+                """)
                 .param(order.id()).query(Line.class).list();
+    }
+
+    enum PaymentOutcome { SUCCESS, FAILURE }
+
+    static class UnavailableItem extends RuntimeException {
+        UnavailableItem(String productName) {
+            super("「" + productName + "」库存不足或已下架，订单仍待付款。");
+        }
+    }
+
+    @Transactional
+    public void pay(String email, long id, PaymentOutcome outcome) {
+        // A second submission waits for the first transaction and observes its final status.
+        Order order = findOrder(OWNED_ORDER + " FOR UPDATE", email, id);
+        if (!"PENDING_PAYMENT".equals(order.status()) || outcome == PaymentOutcome.FAILURE) {
+            return;
+        }
+        for (Line line : lines(order)) {
+            int changed = db.sql("""
+                    UPDATE products SET stock = stock - ?, version = version + 1
+                    WHERE id = ? AND on_sale = TRUE AND deleted = FALSE AND stock >= ?
+                    """).params(line.quantity(), line.productId(), line.quantity()).update();
+            if (changed == 0) {
+                throw new UnavailableItem(line.productName());
+            }
+        }
+        db.sql("INSERT INTO order_payments (order_id) VALUES (?)").param(id).update();
+        db.sql("UPDATE shop_orders SET status = 'PENDING_SHIPMENT' WHERE id = ?").param(id).update();
     }
 }

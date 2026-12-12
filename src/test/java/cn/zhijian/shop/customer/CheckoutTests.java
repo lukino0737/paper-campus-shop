@@ -14,6 +14,7 @@ import org.springframework.web.context.WebApplicationContext;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.not;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.*;
 import static org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
@@ -31,7 +32,7 @@ class CheckoutTests {
     @BeforeEach
     void setUp() {
         mvc = MockMvcBuilders.webAppContextSetup(context).apply(springSecurity()).build();
-        for (String table : new String[]{"order_items", "shop_orders", "cart_items", "products", "customers"}) {
+        for (String table : new String[]{"order_payments", "order_items", "shop_orders", "cart_items", "products", "customers"}) {
             db.sql("DELETE FROM " + table).update();
         }
         db.sql("INSERT INTO customers(id,email,password_hash) VALUES (1,'buyer','unused'),(2,'other','unused')").update();
@@ -100,5 +101,68 @@ class CheckoutTests {
         mvc.perform(submit(review(), "123")).andExpect(redirectedUrl("/checkout"))
                 .andExpect(flash().attributeExists("warning", "shipping"));
         assertThat(db.sql("SELECT COUNT(*) FROM shop_orders").query(Integer.class).single()).isZero();
+    }
+
+    private String createOrder() throws Exception {
+        return mvc.perform(submit(review(), "13800000000")).andExpect(status().is3xxRedirection())
+                .andReturn().getResponse().getRedirectedUrl();
+    }
+
+    private MockHttpServletRequestBuilder payment(String receipt, String outcome) {
+        return post(receipt + "/pay").with(user("buyer")).with(csrf()).param("outcome", outcome);
+    }
+
+    private void assertPending() {
+        assertThat(db.sql("SELECT status FROM shop_orders").query(String.class).single()).isEqualTo("PENDING_PAYMENT");
+        assertThat(db.sql("SELECT COUNT(*) FROM order_payments").query(Integer.class).single()).isZero();
+        assertThat(db.sql("SELECT stock FROM products WHERE id=1").query(Integer.class).single()).isEqualTo(3);
+    }
+
+    @Test
+    void failedPaymentCanBeRetriedAndSuccessfulPaymentIsRecordedOnce() throws Exception {
+        String receipt = createOrder();
+        mvc.perform(payment(receipt, "FAILURE")).andExpect(redirectedUrl(receipt))
+                .andExpect(flash().attributeExists("paymentError"));
+        assertPending();
+        db.sql("UPDATE products SET price=21.00 WHERE id=1").update();
+        mvc.perform(payment(receipt, "SUCCESS")).andExpect(redirectedUrl(receipt));
+        mvc.perform(payment(receipt, "SUCCESS")).andExpect(redirectedUrl(receipt));
+        mvc.perform(get(receipt).with(user("buyer"))).andExpect(content().string(containsString("待发货")))
+                .andExpect(content().string(containsString("已付合计 ¥17.80")))
+                .andExpect(content().string(not(containsString("模拟支付失败"))));
+        assertThat(db.sql("SELECT stock FROM products WHERE id=1").query(Integer.class).single()).isOne();
+        assertThat(db.sql("SELECT version FROM products WHERE id=1").query(Long.class).single()).isOne();
+        assertThat(db.sql("SELECT COUNT(paid_at) FROM order_payments").query(Integer.class).single()).isOne();
+    }
+
+    @Test
+    void unavailableProductRollsBackEarlierDeductions() throws Exception {
+        db.sql("UPDATE products SET on_sale=TRUE WHERE id=2").update();
+        var model = mvc.perform(get("/checkout").with(user("buyer"))).andReturn().getModelAndView().getModel();
+        var preview = (CheckoutService.Preview) model.get("preview");
+        Form form = new Form((UUID) model.get("checkoutKey"), preview.fingerprint());
+        String receipt = mvc.perform(submit(form, "13800000000")).andReturn().getResponse().getRedirectedUrl();
+        // Product 2 is processed first, then product 1 fails its availability check.
+        db.sql("UPDATE products SET on_sale=FALSE WHERE id=1").update();
+        mvc.perform(payment(receipt, "SUCCESS")).andExpect(redirectedUrl(receipt))
+                .andExpect(flash().attributeExists("paymentError"));
+        assertPending();
+        assertThat(db.sql("SELECT stock FROM products WHERE id=2").query(Integer.class).single()).isOne();
+        assertThat(db.sql("SELECT version FROM products WHERE id=2").query(Long.class).single()).isZero();
+        db.sql("UPDATE products SET on_sale=TRUE, stock=1 WHERE id=1").update();
+        mvc.perform(payment(receipt, "SUCCESS")).andExpect(flash().attributeExists("paymentError"));
+        assertThat(db.sql("SELECT stock FROM products WHERE id=2").query(Integer.class).single()).isOne();
+        assertThat(db.sql("SELECT COUNT(*) FROM order_payments").query(Integer.class).single()).isZero();
+    }
+
+    @Test
+    void onlyOwnerCanPayWithValidForm() throws Exception {
+        String receipt = createOrder();
+        mvc.perform(post(receipt + "/pay").with(user("other")).with(csrf()).param("outcome", "SUCCESS"))
+                .andExpect(status().isNotFound());
+        mvc.perform(post(receipt + "/pay").with(user("buyer")).param("outcome", "SUCCESS"))
+                .andExpect(status().isForbidden());
+        mvc.perform(payment(receipt, "UNKNOWN")).andExpect(status().isBadRequest());
+        assertPending();
     }
 }
