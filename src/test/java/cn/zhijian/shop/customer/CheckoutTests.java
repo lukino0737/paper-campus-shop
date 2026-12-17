@@ -45,9 +45,9 @@ class CheckoutTests {
 
     record Form(UUID key, String fingerprint) {}
 
-    private Form review() throws Exception {
+    private Form review(String expectedTotal) throws Exception {
         var model = mvc.perform(get("/checkout").with(user("buyer")))
-                .andExpect(status().isOk()).andExpect(content().string(containsString("应付合计 ¥17.80")))
+                .andExpect(status().isOk()).andExpect(content().string(containsString("应付合计 ¥" + expectedTotal)))
                 .andReturn().getModelAndView().getModel();
         var preview = (CheckoutService.Preview) model.get("preview");
         return new Form((UUID) model.get("checkoutKey"), preview.fingerprint());
@@ -61,7 +61,7 @@ class CheckoutTests {
 
     @Test
     void createsOnePrivatePendingOrderWithOriginalPricesAndShipping() throws Exception {
-        Form form = review();
+        Form form = review("17.80");
         String receipt = mvc.perform(submit(form, "13800000000")).andExpect(status().is3xxRedirection())
                 .andReturn().getResponse().getRedirectedUrl();
         assertThat(receipt).startsWith("/orders/");
@@ -83,7 +83,7 @@ class CheckoutTests {
 
     @Test
     void requiresNewConfirmationAfterPriceOrAvailabilityChanges() throws Exception {
-        Form form = review();
+        Form form = review("17.80");
         db.sql("UPDATE products SET price=10 WHERE id=1").update();
         mvc.perform(submit(form, "13800000000")).andExpect(redirectedUrl("/checkout"))
                 .andExpect(flash().attributeExists("warning", "shipping"));
@@ -98,13 +98,13 @@ class CheckoutTests {
     void rejectsInvalidShippingAndRequiresLoginAndCsrf() throws Exception {
         mvc.perform(get("/checkout")).andExpect(status().is3xxRedirection());
         mvc.perform(post("/checkout").with(user("buyer"))).andExpect(status().isForbidden());
-        mvc.perform(submit(review(), "123")).andExpect(redirectedUrl("/checkout"))
+        mvc.perform(submit(review("17.80"), "123")).andExpect(redirectedUrl("/checkout"))
                 .andExpect(flash().attributeExists("warning", "shipping"));
         assertThat(db.sql("SELECT COUNT(*) FROM shop_orders").query(Integer.class).single()).isZero();
     }
 
     private String createOrder() throws Exception {
-        return mvc.perform(submit(review(), "13800000000")).andExpect(status().is3xxRedirection())
+        return mvc.perform(submit(review("17.80"), "13800000000")).andExpect(status().is3xxRedirection())
                 .andReturn().getResponse().getRedirectedUrl();
     }
 
@@ -138,9 +138,7 @@ class CheckoutTests {
     @Test
     void unavailableProductRollsBackEarlierDeductions() throws Exception {
         db.sql("UPDATE products SET on_sale=TRUE WHERE id=2").update();
-        var model = mvc.perform(get("/checkout").with(user("buyer"))).andReturn().getModelAndView().getModel();
-        var preview = (CheckoutService.Preview) model.get("preview");
-        Form form = new Form((UUID) model.get("checkoutKey"), preview.fingerprint());
+        Form form = review("37.80");
         String receipt = mvc.perform(submit(form, "13800000000")).andReturn().getResponse().getRedirectedUrl();
         // Product 2 is processed first, then product 1 fails its availability check.
         db.sql("UPDATE products SET on_sale=FALSE WHERE id=1").update();
@@ -164,5 +162,43 @@ class CheckoutTests {
                 .andExpect(status().isForbidden());
         mvc.perform(payment(receipt, "UNKNOWN")).andExpect(status().isBadRequest());
         assertPending();
+    }
+
+    @Test
+    void historyIsPrivateAndLinksToTheOriginalOrderForPayment() throws Exception {
+        mvc.perform(get("/orders")).andExpect(status().is3xxRedirection());
+        mvc.perform(get("/account").with(user("buyer")))
+                .andExpect(content().string(containsString("href=\"/orders\"")));
+        String receipt = createOrder();
+        db.sql("UPDATE products SET name='改名后', price=99.00 WHERE id=1").update();
+        mvc.perform(get("/orders").with(user("other"))).andExpect(status().isOk())
+                .andExpect(content().string(containsString("还没有订单")))
+                .andExpect(content().string(not(containsString(receipt))));
+        mvc.perform(get("/orders").with(user("buyer"))).andExpect(status().isOk())
+                .andExpect(content().string(containsString("校园明信片")))
+                .andExpect(content().string(containsString("共 2 件 · ¥17.80")))
+                .andExpect(content().string(containsString("待付款")))
+                .andExpect(content().string(containsString("href=\"" + receipt + "#payment\"")));
+        mvc.perform(payment(receipt, "SUCCESS")).andExpect(redirectedUrl(receipt));
+        mvc.perform(get("/orders").with(user("buyer")))
+                .andExpect(content().string(containsString("待发货")))
+                .andExpect(content().string(containsString("href=\"" + receipt + "\"")))
+                .andExpect(content().string(not(containsString("继续付款"))));
+    }
+
+    @Test
+    void historyGroupsMultipleLinesAndOrdersTiesByNewestId() throws Exception {
+        String first = createOrder();
+        db.sql("UPDATE products SET on_sale=TRUE WHERE id=2").update();
+        db.sql("INSERT INTO cart_items VALUES (1,1,2)").update();
+        Form form = review("37.80");
+        String second = mvc.perform(submit(form, "13800000000")).andReturn().getResponse().getRedirectedUrl();
+        db.sql("UPDATE shop_orders SET created_at='2026-12-01 11:00:00'").update();
+        String html = mvc.perform(get("/orders").with(user("buyer"))).andExpect(status().isOk())
+                .andExpect(content().string(containsString("共 3 件 · ¥37.80")))
+                .andExpect(content().string(containsString("等 2 种商品")))
+                .andExpect(content().string(containsString("2026-12-01 11:00:00")))
+                .andReturn().getResponse().getContentAsString();
+        assertThat(html).containsSubsequence("href=\"" + second + "\"", "href=\"" + first + "\"");
     }
 }

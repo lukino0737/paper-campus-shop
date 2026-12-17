@@ -82,3 +82,15 @@ a.brand { color: inherit; text-decoration: none; }
 .payment-actions { display: flex; flex-wrap: wrap; gap: .75rem; justify-content: flex-end; }
 .payment-actions button { padding: .65rem 1.2rem; margin: 0; }
 .payment-actions button[value="FAILURE"] { background: transparent; border: 1px solid #843927; color: #843927; }
+.order-history { list-style: none; padding: 0; font-variant-numeric: tabular-nums; }
+.order-history li { border-top: 1px solid #c9d0bf; padding: 1.25rem 0; }
+.order-history h2 { margin: 1rem 0; font-size: 1.2rem; overflow-wrap: anywhere; }
+.order-meta, .order-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .65rem 1rem; }
+.order-meta { font-size: .9rem; color: #536456; }
+.order-meta strong { margin-left: auto; color: #284e40; }
+.order-meta .awaiting-payment { color: #943723; }
+.order-actions span { margin-right: auto; font-weight: 600; }
+@media (max-width: 520px) {
+  .order-meta time { order: 1; width: 100%; }
+  .order-actions span { width: 100%; }
+}

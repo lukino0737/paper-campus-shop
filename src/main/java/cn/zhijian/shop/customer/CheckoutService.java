@@ -4,6 +4,7 @@ import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
+import java.time.LocalDateTime;
 import java.util.HexFormat;
 import java.util.List;
 import java.util.UUID;
@@ -25,7 +26,10 @@ class CheckoutService {
     }
 
     public record Preview(List<CartService.Item> items, BigDecimal total, String fingerprint) {}
-    public record Order(long id, String status, String recipient, String phone, String address, BigDecimal total) {}
+    public record Order(long id, String status, String recipient, String phone, String address,
+                        BigDecimal total, LocalDateTime createdAt) {}
+    public record OrderSummary(long id, String status, LocalDateTime createdAt, BigDecimal total,
+                               String productName, int productCount, long quantity) {}
     public record Line(long productId, String productName, BigDecimal unitPrice, int quantity) {}
     static class CartChanged extends RuntimeException {}
 
@@ -82,8 +86,22 @@ class CheckoutService {
         return orderId;
     }
 
+    List<OrderSummary> history(String email) {
+        return db.sql("""
+                SELECT o.id, o.status, o.created_at, o.total, MIN(i.product_name) AS product_name,
+                       COUNT(*) AS product_count, SUM(i.quantity) AS quantity
+                FROM shop_orders o
+                JOIN customers c ON c.id = o.customer_id
+                JOIN order_items i ON i.order_id = o.id
+                WHERE c.email = ?
+                GROUP BY o.id, o.status, o.created_at, o.total
+                ORDER BY o.created_at DESC, o.id DESC
+                """).param(email).query(OrderSummary.class).list();
+    }
+
     private static final String OWNED_ORDER = """
-                SELECT o.id, o.status, o.recipient, o.phone, o.address, o.total FROM shop_orders o
+                SELECT o.id, o.status, o.recipient, o.phone, o.address, o.total, o.created_at
+                FROM shop_orders o
                 JOIN customers c ON c.id = o.customer_id WHERE o.id = ? AND c.email = ?
                 """;
 

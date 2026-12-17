@@ -16,6 +16,7 @@
       <p class="account-email" th:text="${email}"></p>
       <p><a th:href="@{/}">浏览商品</a></p>
       <p><a th:href="@{/cart}">购物车</a></p>
+      <p><a th:href="@{/orders}">我的订单</a></p>
       <p th:if="${admin}"><a th:href="@{/admin}">进入管理后台</a></p>
       <form method="post" th:action="@{/logout}">
         <button type="submit">退出登录</button>

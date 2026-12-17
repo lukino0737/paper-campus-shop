@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>我的订单 · 纸间校园文创商店</title>
+  <link rel="stylesheet" th:href="@{/css/shop.css}">
+</head>
+<body>
+  <header th:replace="~{storefront :: header}"></header>
+  <main class="catalog cart">
+    <div class="catalog-heading">
+      <h1>我的订单</h1>
+      <a th:href="@{/account}">我的账号</a>
+    </div>
+    <p th:if="${orders.isEmpty()}">还没有订单。<a th:href="@{/}">去选购商品</a></p>
+    <ol class="order-history" th:unless="${orders.isEmpty()}">
+      <li th:each="order : ${orders}">
+        <div class="order-meta">
+          <span th:text="|订单号 #${order.id}|"></span>
+          <time th:datetime="${order.createdAt}" th:text="${#temporals.format(order.createdAt, 'yyyy-MM-dd HH:mm:ss')}"></time>
+          <strong th:if="${order.status == 'PENDING_PAYMENT'}" class="awaiting-payment">待付款</strong>
+          <strong th:if="${order.status == 'PENDING_SHIPMENT'}">待发货</strong>
+        </div>
+        <h2 th:text="${order.productCount > 1 ? order.productName + ' 等 ' + order.productCount + ' 种商品' : order.productName}"></h2>
+        <div class="order-actions">
+          <span th:text="|共 ${order.quantity} 件 · ¥${order.total.toPlainString()}|"></span>
+          <a th:href="@{/orders/{id}(id=${order.id})}" th:attr="aria-label=|查看订单 #${order.id} 详情|">查看详情</a>
+          <a class="primary-link" th:if="${order.status == 'PENDING_PAYMENT'}"
+             th:href="@{/orders/{id}#payment(id=${order.id})}" th:attr="aria-label=|继续付款，订单 #${order.id}|">继续付款</a>
+        </div>
+      </li>
+    </ol>
+  </main>
+</body>
+</html>

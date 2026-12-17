@@ -62,6 +62,12 @@ class CheckoutController {
         return "redirect:/orders/" + id;
     }
 
+    @GetMapping("/orders")
+    String history(Principal principal, Model model) {
+        model.addAttribute("orders", checkout.history(principal.getName()));
+        return "orders";
+    }
+
     @GetMapping("/orders/{id}")
     String confirmation(Principal principal, @PathVariable long id, Model model) {
         var order = checkout.order(principal.getName(), id);
