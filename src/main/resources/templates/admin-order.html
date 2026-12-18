@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>订单详情 · 纸间管理后台</title>
+  <link rel="stylesheet" th:href="@{/css/shop.css}">
+</head>
+<body>
+  <header th:replace="~{storefront :: header}"></header>
+  <main class="catalog cart receipt">
+    <div class="catalog-heading"><h1>订单详情</h1><a th:href="@{/admin/orders}">返回订单管理</a></div>
+    <p role="status" th:if="${notice}" th:text="${notice}"></p>
+    <p th:text="|顾客邮箱 ${order.email}|"></p>
+    <div th:replace="~{order-confirmation :: details}"></div>
+    <form th:if="${order.status == 'PENDING_SHIPMENT'}" method="post"
+          th:action="@{/admin/orders/{id}/ship(id=${order.id})}">
+      <button type="submit">确认发货</button>
+    </form>
+  </main>
+</body>
+</html>

@@ -3,6 +3,7 @@ package cn.zhijian.shop.customer;
 import java.security.Principal;
 import java.util.UUID;
 
+import cn.zhijian.shop.order.OrderQueries;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
@@ -11,9 +12,11 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 @Controller
 class CheckoutController {
     private final CheckoutService checkout;
+    private final OrderQueries orders;
 
-    CheckoutController(CheckoutService checkout) {
+    CheckoutController(CheckoutService checkout, OrderQueries orders) {
         this.checkout = checkout;
+        this.orders = orders;
     }
 
     @GetMapping("/checkout")
@@ -70,9 +73,9 @@ class CheckoutController {
 
     @GetMapping("/orders/{id}")
     String confirmation(Principal principal, @PathVariable long id, Model model) {
-        var order = checkout.order(principal.getName(), id);
+        var order = orders.forCustomer(principal.getName(), id);
         model.addAttribute("order", order);
-        model.addAttribute("lines", checkout.lines(order));
+        model.addAttribute("lines", orders.lines(order));
         return "order-confirmation";
     }
 }

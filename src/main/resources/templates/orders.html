@@ -21,6 +21,7 @@
           <time th:datetime="${order.createdAt}" th:text="${#temporals.format(order.createdAt, 'yyyy-MM-dd HH:mm:ss')}"></time>
           <strong th:if="${order.status == 'PENDING_PAYMENT'}" class="awaiting-payment">待付款</strong>
           <strong th:if="${order.status == 'PENDING_SHIPMENT'}">待发货</strong>
+          <strong th:if="${order.status == 'SHIPPED'}">已发货</strong>
         </div>
         <h2 th:text="${order.productCount > 1 ? order.productName + ' 等 ' + order.productCount + ' 种商品' : order.productName}"></h2>
         <div class="order-actions">

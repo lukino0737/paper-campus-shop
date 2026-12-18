@@ -32,7 +32,7 @@ class CheckoutTests {
     @BeforeEach
     void setUp() {
         mvc = MockMvcBuilders.webAppContextSetup(context).apply(springSecurity()).build();
-        for (String table : new String[]{"order_payments", "order_items", "shop_orders", "cart_items", "products", "customers"}) {
+        for (String table : new String[]{"order_shipments", "order_payments", "order_items", "shop_orders", "cart_items", "products", "customers"}) {
             db.sql("DELETE FROM " + table).update();
         }
         db.sql("INSERT INTO customers(id,email,password_hash) VALUES (1,'buyer','unused'),(2,'other','unused')").update();
@@ -200,5 +200,55 @@ class CheckoutTests {
                 .andExpect(content().string(containsString("2026-12-01 11:00:00")))
                 .andReturn().getResponse().getContentAsString();
         assertThat(html).containsSubsequence("href=\"" + second + "\"", "href=\"" + first + "\"");
+    }
+
+    @Test
+    void adminCanFilterInspectAndShipPaidOrdersOnce() throws Exception {
+        String receipt = createOrder();
+        String detail = "/admin" + receipt;
+        var admin = user("manager").roles("ADMIN");
+        mvc.perform(get("/admin/orders").with(admin).param("status", "PENDING_PAYMENT"))
+                .andExpect(content().string(containsString(detail)));
+        mvc.perform(get(detail).with(admin)).andExpect(content().string(not(containsString("确认发货"))))
+                .andExpect(content().string(not(containsString("模拟支付失败"))));
+        mvc.perform(post(detail + "/ship").with(admin).with(csrf())).andExpect(redirectedUrl(detail));
+        assertPending();
+        mvc.perform(payment(receipt, "SUCCESS")).andExpect(redirectedUrl(receipt));
+        mvc.perform(get("/admin/orders").with(admin).param("status", "PENDING_PAYMENT"))
+                .andExpect(content().string(not(containsString(detail))));
+        mvc.perform(get("/admin/orders").with(admin).param("status", "PENDING_SHIPMENT"))
+                .andExpect(content().string(containsString(detail)));
+        mvc.perform(get(detail).with(admin)).andExpect(content().string(containsString("确认发货")))
+                .andExpect(content().string(containsString("校园东门收发室")))
+                .andExpect(content().string(containsString("校园明信片")))
+                .andExpect(content().string(containsString("13800000000")));
+        mvc.perform(post(detail + "/ship").with(admin).with(csrf())).andExpect(redirectedUrl(detail));
+        mvc.perform(post(detail + "/ship").with(admin).with(csrf()))
+                .andExpect(flash().attribute("notice", "该订单已发货，无需重复操作。"));
+        mvc.perform(get("/admin/orders").with(admin).param("status", "SHIPPED"))
+                .andExpect(content().string(containsString(detail)));
+        mvc.perform(get(detail).with(admin)).andExpect(content().string(not(containsString("确认发货"))));
+        mvc.perform(get("/orders").with(user("buyer"))).andExpect(content().string(containsString("已发货")));
+        mvc.perform(get(receipt).with(user("buyer"))).andExpect(content().string(containsString("已发货")))
+                .andExpect(content().string(containsString("<time")));
+        assertThat(db.sql("SELECT COUNT(shipped_at) FROM order_shipments").query(Integer.class).single()).isOne();
+        assertThat(db.sql("SELECT stock FROM products WHERE id=1").query(Integer.class).single()).isOne();
+    }
+
+    @Test
+    void shippingRequiresAdminCsrfAndPaymentRecord() throws Exception {
+        String detail = "/admin" + createOrder();
+        var admin = user("manager").roles("ADMIN");
+        var buyer = user("buyer").roles("CUSTOMER");
+        mvc.perform(get("/admin/orders")).andExpect(status().is3xxRedirection());
+        mvc.perform(get("/admin/orders").with(buyer)).andExpect(status().isForbidden());
+        mvc.perform(get(detail).with(buyer)).andExpect(status().isForbidden());
+        mvc.perform(post(detail + "/ship").with(buyer).with(csrf())).andExpect(status().isForbidden());
+        mvc.perform(post(detail + "/ship").with(admin)).andExpect(status().isForbidden());
+        mvc.perform(post("/admin/orders/9999/ship").with(admin).with(csrf())).andExpect(status().isNotFound());
+        db.sql("UPDATE shop_orders SET status='PENDING_SHIPMENT'").update();
+        mvc.perform(post(detail + "/ship").with(admin).with(csrf()))
+                .andExpect(flash().attribute("notice", "请先确认订单已付款。"));
+        assertThat(db.sql("SELECT COUNT(*) FROM order_shipments").query(Integer.class).single()).isZero();
     }
 }

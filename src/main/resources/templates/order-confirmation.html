@@ -10,21 +10,27 @@
   <header th:replace="~{storefront :: header}"></header>
   <main class="catalog cart receipt">
     <div class="catalog-heading"><h1>订单详情</h1><a th:href="@{/orders}">我的订单</a></div>
-    <p th:text="|订单号 #${order.id}|"></p>
-    <p th:text="|下单时间 ${#temporals.format(order.createdAt, 'yyyy-MM-dd HH:mm:ss')}|"></p>
-    <p class="success" th:if="${order.status == 'PENDING_PAYMENT'}">待付款</p>
-    <p class="success" role="status" th:if="${order.status == 'PENDING_SHIPMENT'}">模拟支付成功，待发货</p>
-    <h2>收货信息</h2>
-    <p th:text="|${order.recipient} · ${order.phone}|"></p>
-    <p th:text="${order.address}"></p>
-    <h2>商品明细</h2>
-    <ul class="cart-items">
-      <li th:each="line : ${lines}">
-        <strong th:text="${line.productName}"></strong>
-        <p th:text="|¥${line.unitPrice.toPlainString()} × ${line.quantity} 件|"></p>
-      </li>
-    </ul>
-    <p class="cart-total" th:text="|${order.status == 'PENDING_PAYMENT' ? '应付合计' : '已付合计'} ¥${order.total.toPlainString()}|"></p>
+    <div th:fragment="details">
+      <p th:text="|订单号 #${order.id}|"></p>
+      <p th:text="|下单时间 ${#temporals.format(order.createdAt, 'yyyy-MM-dd HH:mm:ss')}|"></p>
+      <p class="success" th:if="${order.status == 'PENDING_PAYMENT'}">待付款</p>
+      <p class="success" role="status" th:if="${order.status == 'PENDING_SHIPMENT'}">模拟支付成功，待发货</p>
+      <p class="success" role="status" th:if="${order.status == 'SHIPPED'}">
+        已发货 <time th:if="${order.shippedAt != null}" th:datetime="${order.shippedAt}"
+                 th:text="${#temporals.format(order.shippedAt, 'yyyy-MM-dd HH:mm:ss')}"></time>
+      </p>
+      <h2>收货信息</h2>
+      <p th:text="|${order.recipient} · ${order.phone}|"></p>
+      <p th:text="${order.address}"></p>
+      <h2>商品明细</h2>
+      <ul class="cart-items">
+        <li th:each="line : ${lines}">
+          <strong th:text="${line.productName}"></strong>
+          <p th:text="|¥${line.unitPrice.toPlainString()} × ${line.quantity} 件|"></p>
+        </li>
+      </ul>
+      <p class="cart-total" th:text="|${order.status == 'PENDING_PAYMENT' ? '应付合计' : '已付合计'} ¥${order.total.toPlainString()}|"></p>
+    </div>
     <form th:if="${order.status == 'PENDING_PAYMENT'}" method="post"
           th:action="@{/orders/{id}/pay(id=${order.id})}" class="payment" id="payment">
       <p class="error" role="alert" th:if="${paymentError}" th:text="${paymentError}"></p>

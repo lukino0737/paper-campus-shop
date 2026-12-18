@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>订单管理 · 纸间</title>
+  <link rel="stylesheet" th:href="@{/css/shop.css}">
+</head>
+<body>
+  <header th:replace="~{storefront :: header}"></header>
+  <main class="catalog cart">
+    <div class="catalog-heading">
+      <h1>订单管理</h1>
+      <a th:href="@{/admin}">返回管理后台</a>
+    </div>
+    <nav class="order-filters" aria-label="按订单状态筛选">
+      <a th:href="@{/admin/orders}" th:attr="aria-current=${selected == null ? 'page' : null}">全部</a>
+      <a th:each="status : ${statuses}" th:href="@{/admin/orders(status=${status.name()})}"
+         th:attr="aria-current=${status == selected ? 'page' : null}" th:text="${status.label}"></a>
+    </nav>
+    <p th:if="${orders.isEmpty()}">暂无符合条件的订单。</p>
+    <ol class="order-history" th:unless="${orders.isEmpty()}">
+      <li th:each="order : ${orders}">
+        <div class="order-meta">
+          <span th:text="|订单号 #${order.id}|"></span>
+          <time th:datetime="${order.createdAt}" th:text="${#temporals.format(order.createdAt, 'yyyy-MM-dd HH:mm:ss')}"></time>
+          <strong th:text="${order.status.label}"></strong>
+        </div>
+        <p class="account-email" th:text="${order.email}"></p>
+        <div class="order-actions">
+          <span th:text="|订单金额 ¥${order.total.toPlainString()}|"></span>
+          <a th:href="@{/admin/orders/{id}(id=${order.id})}" th:attr="aria-label=|查看订单 #${order.id} 详情|">查看详情</a>
+        </div>
+      </li>
+    </ol>
+  </main>
+</body>
+</html>

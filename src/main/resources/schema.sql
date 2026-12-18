@@ -59,3 +59,9 @@ CREATE TABLE IF NOT EXISTS order_payments (
     paid_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
     FOREIGN KEY (order_id) REFERENCES shop_orders(id)
 );
+
+CREATE TABLE IF NOT EXISTS order_shipments (
+    order_id BIGINT PRIMARY KEY,
+    shipped_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (order_id) REFERENCES order_payments(order_id)
+);
