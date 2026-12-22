@@ -1,12 +1,20 @@
 package cn.zhijian.shop.customer;
 
+import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.UUID;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.context.TestConfiguration;
+import org.springframework.context.annotation.Bean;
 import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.mail.MailSendException;
+import org.springframework.mail.MailSender;
+import org.springframework.mail.SimpleMailMessage;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
@@ -21,16 +29,41 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 @SpringBootTest(properties = {
+        "shop.mail.from=shop@example.org",
         "spring.datasource.url=jdbc:h2:mem:checkout;MODE=MySQL",
         "spring.datasource.username=sa", "spring.datasource.password="
 })
 class CheckoutTests {
+    @TestConfiguration(proxyBeanMethods = false)
+    static class MailTestConfig {
+        @Bean
+        TestMailbox mailbox() {
+            return new TestMailbox();
+        }
+    }
+
+    static class TestMailbox implements MailSender {
+        final List<SimpleMailMessage> messages = new ArrayList<>();
+        boolean reject;
+
+        @Override
+        public void send(SimpleMailMessage... mail) {
+            if (reject) {
+                throw new MailSendException("Test SMTP rejection");
+            }
+            messages.addAll(List.of(mail));
+        }
+    }
+
+    @Autowired TestMailbox mailbox;
     @Autowired WebApplicationContext context;
     @Autowired JdbcClient db;
     MockMvc mvc;
 
     @BeforeEach
     void setUp() {
+        mailbox.messages.clear();
+        mailbox.reject = false;
         mvc = MockMvcBuilders.webAppContextSetup(context).apply(springSecurity()).build();
         for (String table : new String[]{"order_shipments", "order_payments", "order_items", "shop_orders", "cart_items", "products", "customers"}) {
             db.sql("DELETE FROM " + table).update();
@@ -213,6 +246,7 @@ class CheckoutTests {
                 .andExpect(content().string(not(containsString("模拟支付失败"))));
         mvc.perform(post(detail + "/ship").with(admin).with(csrf())).andExpect(redirectedUrl(detail));
         assertPending();
+        assertThat(mailbox.messages).isEmpty();
         mvc.perform(payment(receipt, "SUCCESS")).andExpect(redirectedUrl(receipt));
         mvc.perform(get("/admin/orders").with(admin).param("status", "PENDING_PAYMENT"))
                 .andExpect(content().string(not(containsString(detail))));
@@ -231,6 +265,7 @@ class CheckoutTests {
         mvc.perform(get("/orders").with(user("buyer"))).andExpect(content().string(containsString("已发货")));
         mvc.perform(get(receipt).with(user("buyer"))).andExpect(content().string(containsString("已发货")))
                 .andExpect(content().string(containsString("<time")));
+        assertThat(mailbox.messages).hasSize(1);
         assertThat(db.sql("SELECT COUNT(shipped_at) FROM order_shipments").query(Integer.class).single()).isOne();
         assertThat(db.sql("SELECT stock FROM products WHERE id=1").query(Integer.class).single()).isOne();
     }
@@ -250,5 +285,60 @@ class CheckoutTests {
         mvc.perform(post(detail + "/ship").with(admin).with(csrf()))
                 .andExpect(flash().attribute("notice", "请先确认订单已付款。"));
         assertThat(db.sql("SELECT COUNT(*) FROM order_shipments").query(Integer.class).single()).isZero();
+    }
+
+    @Test
+    void failedNotificationKeepsShipmentAndAllowsOneAdminRetry() throws Exception {
+        String receipt = createOrder();
+        String detail = "/admin" + receipt;
+        String retry = detail + "/email/retry";
+        var admin = user("manager").roles("ADMIN");
+        mvc.perform(payment(receipt, "SUCCESS")).andExpect(redirectedUrl(receipt));
+        mailbox.reject = true;
+        mvc.perform(post(detail + "/ship").with(admin).with(csrf())).andExpect(redirectedUrl(detail));
+        mvc.perform(get(detail).with(admin)).andExpect(content().string(containsString("邮件发送失败")))
+                .andExpect(content().string(containsString("重试发送邮件")));
+        mvc.perform(get(receipt).with(user("buyer"))).andExpect(content().string(containsString("已发货")));
+        mailbox.reject = false;
+        mvc.perform(post(detail + "/ship").with(admin).with(csrf())).andExpect(redirectedUrl(detail));
+        mvc.perform(post(retry).with(user("buyer")).with(csrf()).param("attempts", "1"))
+                .andExpect(status().isForbidden());
+        mvc.perform(post(retry).with(admin).param("attempts", "1")).andExpect(status().isForbidden());
+        assertThat(mailbox.messages).isEmpty();
+        db.sql("UPDATE products SET name='新款',price=100 WHERE id=1").update();
+        mvc.perform(post(retry).with(admin).with(csrf()).param("attempts", "1")).andExpect(redirectedUrl(detail));
+        mvc.perform(post(retry).with(admin).with(csrf()).param("attempts", "1")).andExpect(redirectedUrl(detail));
+        mvc.perform(post(retry).with(admin).with(csrf()).param("attempts", "2")).andExpect(redirectedUrl(detail));
+        assertThat(mailbox.messages).hasSize(1);
+        var mail = mailbox.messages.getFirst();
+        assertThat(mail.getTo()).containsExactly("buyer");
+        assertThat(mail.getSubject()).contains("#" + receipt.substring(receipt.lastIndexOf('/') + 1), "已发货");
+        assertThat(mail.getText()).contains("校园明信片 × 2 件", "¥8.90", "¥17.80").doesNotContain("13800000000");
+        mvc.perform(get(detail).with(admin)).andExpect(content().string(containsString("邮件服务器已接收")))
+                .andExpect(content().string(not(containsString("重试发送邮件"))));
+        assertThat(db.sql("SELECT attempts FROM shipment_emails").query(Integer.class).single()).isEqualTo(2);
+    }
+
+    @Test
+    void interruptedSendCanBeRetriedOnlyAfterTimeout() throws Exception {
+        String receipt = createOrder();
+        String detail = "/admin" + receipt;
+        String retry = detail + "/email/retry";
+        var admin = user("manager").roles("ADMIN");
+        mvc.perform(payment(receipt, "SUCCESS")).andExpect(redirectedUrl(receipt));
+        mailbox.reject = true;
+        mvc.perform(post(detail + "/ship").with(admin).with(csrf())).andExpect(redirectedUrl(detail));
+        mailbox.reject = false;
+        db.sql("UPDATE shipment_emails SET status='SENDING', started_at=?").param(LocalDateTime.now()).update();
+        mvc.perform(get(detail).with(admin)).andExpect(content().string(containsString("发送中")))
+                .andExpect(content().string(not(containsString("重试发送邮件"))));
+        mvc.perform(post(retry).with(admin).with(csrf()).param("attempts", "1")).andExpect(redirectedUrl(detail));
+        assertThat(mailbox.messages).isEmpty();
+
+        db.sql("UPDATE shipment_emails SET started_at=?").param(LocalDateTime.now().minusMinutes(6)).update();
+        mvc.perform(get(detail).with(admin)).andExpect(content().string(containsString("发送结果尚未确认")))
+                .andExpect(content().string(containsString("重试发送邮件")));
+        mvc.perform(post(retry).with(admin).with(csrf()).param("attempts", "1")).andExpect(redirectedUrl(detail));
+        assertThat(mailbox.messages).hasSize(1);
     }
 }

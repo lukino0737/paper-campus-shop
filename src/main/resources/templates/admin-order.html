@@ -17,6 +17,19 @@
           th:action="@{/admin/orders/{id}/ship(id=${order.id})}">
       <button type="submit">确认发货</button>
     </form>
+    <div th:if="${delivery != null}">
+      <h2>发货确认邮件</h2>
+      <p role="status" th:if="${delivery.status == 'SENT'}"
+         th:text="|邮件服务器已接收 · ${#temporals.format(delivery.sentAt, 'yyyy-MM-dd HH:mm:ss')}|"></p>
+      <p role="status" th:if="${delivery.status == 'PENDING'}">邮件等待发送。</p>
+      <p role="status" th:if="${delivery.status == 'SENDING' and !delivery.stalled()}">发送中，请稍后刷新。</p>
+      <p role="alert" class="error" th:if="${delivery.stalled()}">发送结果尚未确认，请核对邮箱后再试。</p>
+      <p role="alert" class="error" th:if="${delivery.status == 'FAILED'}">邮件发送失败，请检查发件配置或稍后重试。</p>
+      <form th:if="${delivery.retryable()}" method="post" th:action="@{/admin/orders/{id}/email/retry(id=${order.id})}">
+        <input type="hidden" name="attempts" th:value="${delivery.attempts}">
+        <button type="submit">重试发送邮件</button>
+      </form>
+    </div>
   </main>
 </body>
 </html>

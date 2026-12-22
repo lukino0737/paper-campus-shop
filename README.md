@@ -58,9 +58,27 @@ SELECT id FROM customers WHERE email = 'manager@example.org';
 
 管理员从「管理后台」进入「订单管理」，按待付款、待发货或已发货筛选订单。打开待发货订单核对商品与收货信息后，点击「确认发货」。顾客可在「我的订单」查看最新状态，在详情页查看发货时间。
 
+## 发货确认邮件
+
+确认发货后，系统向顾客的注册邮箱发送订单编号、发货时间、商品明细和实付金额。邮件使用下单时的商品名称与单价，不包含收货地址和联系电话。
+
+在应用启动前配置以下环境变量。请通过运行环境提供 SMTP 凭据，避免将密码或授权码写入仓库。
+
+| 环境变量 | 说明 |
+| --- | --- |
+| `SPRING_MAIL_HOST` | SMTP 服务器地址 |
+| `SPRING_MAIL_PORT` | 默认使用 587 端口并要求 STARTTLS |
+| `SPRING_MAIL_USERNAME` | SMTP 登录账号 |
+| `SPRING_MAIL_PASSWORD` | 邮件服务商提供的密码或授权码 |
+| `SHOP_MAIL_FROM` | 发件邮箱，默认使用 SMTP 登录账号 |
+
+若服务商要求使用 465 端口的隐式 TLS，请同时设置 `SPRING_MAIL_PORT=465`、`SHOP_MAIL_SSL=true` 和 `SHOP_MAIL_STARTTLS=false`。
+
+管理员可在订单详情查看发送结果。「邮件服务器已接收」表示 SMTP 服务器已接受邮件。未配置邮箱或发送失败时，订单仍保持已发货，修复配置并重启应用后可点击「重试发送邮件」。发送超过 5 分钟仍无结果时，请先核对邮件服务商的发送记录，再决定是否重试，以免重复投递。
+
 ## 验证
 
-运行 `./mvnw test` 执行注册、登录、会话管理、后台访问控制与商品维护的集成测试，使用独立的 H2 内存数据库。运行 `./mvnw package` 测试并打包。
+运行 `./mvnw test` 执行集成测试。测试使用独立的 H2 内存数据库和测试收件箱，无需连接外部邮件服务。运行 `./mvnw package` 测试并打包。
 
 ## 文件说明
 
@@ -72,7 +90,8 @@ SELECT id FROM customers WHERE email = 'manager@example.org';
 | src/main/java/cn/zhijian/shop/customer/AccountController.java | 登录页与账号页 |
 | src/main/java/cn/zhijian/shop/admin/AdminController.java | 管理后台首页 |
 | src/main/java/cn/zhijian/shop/admin/ProductController.java | 商品目录维护 |
-| src/main/resources/schema.sql | 账号、管理员授权与商品表 |
+| src/main/java/cn/zhijian/shop/admin/ShipmentEmailService.java | 发货确认邮件与重试 |
+| src/main/resources/schema.sql | 账号、管理员授权、商品、购物车、订单、支付、发货与邮件记录表 |
 | src/main/resources/templates/ | 账号和管理后台页面 |
 | src/main/resources/static/css/shop.css | 网站页面样式 |
 | src/test/java/cn/zhijian/shop/customer/ | 顾客账号集成测试 |

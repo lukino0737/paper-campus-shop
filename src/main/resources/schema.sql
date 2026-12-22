@@ -65,3 +65,12 @@ CREATE TABLE IF NOT EXISTS order_shipments (
     shipped_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
     FOREIGN KEY (order_id) REFERENCES order_payments(order_id)
 );
+
+CREATE TABLE IF NOT EXISTS shipment_emails (
+    order_id BIGINT PRIMARY KEY,
+    status VARCHAR(16) NOT NULL DEFAULT 'PENDING',
+    attempts INT NOT NULL DEFAULT 0,
+    started_at TIMESTAMP NULL,
+    sent_at TIMESTAMP NULL,
+    FOREIGN KEY (order_id) REFERENCES order_shipments(order_id) ON DELETE CASCADE
+);

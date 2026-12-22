@@ -58,6 +58,7 @@ class AdminOrderService {
                     ? "该订单已发货，无需重复操作。" : "请先确认订单已付款。";
         }
         db.sql("INSERT INTO order_shipments (order_id) VALUES (?)").param(id).update();
+        db.sql("INSERT INTO shipment_emails (order_id) VALUES (?)").param(id).update();
         return "已确认发货。";
     }
 }
