@@ -76,6 +76,12 @@ SELECT id FROM customers WHERE email = 'manager@example.org';
 
 管理员可在订单详情查看发送结果。「邮件服务器已接收」表示 SMTP 服务器已接受邮件。未配置邮箱或发送失败时，订单仍保持已发货，修复配置并重启应用后可点击「重试发送邮件」。发送超过 5 分钟仍无结果时，请先核对邮件服务商的发送记录，再决定是否重试，以免重复投递。
 
+## 销售统计报表
+
+在「管理后台」进入「销售统计报表」，可查看销售额、付款订单数、售出件数和平均每单金额。默认统计全部已付款订单。按付款日期筛选时包含起止两天，也可以只填开始或结束日期。
+
+「每日销售」按付款日期从新到旧列出有成交的日期。「商品销售排行」按商品编号合并销量，按销售额从高到低排列。同一商品在统计期内改名时，显示该期间最近一笔成交记录中的名称。金额按每笔订单的成交价计算，商品后续改价或下架不影响历史数据。
+
 ## 验证
 
 运行 `./mvnw test` 执行集成测试。测试使用独立的 H2 内存数据库和测试收件箱，无需连接外部邮件服务。运行 `./mvnw package` 测试并打包。
@@ -91,6 +97,7 @@ SELECT id FROM customers WHERE email = 'manager@example.org';
 | src/main/java/cn/zhijian/shop/admin/AdminController.java | 管理后台首页 |
 | src/main/java/cn/zhijian/shop/admin/ProductController.java | 商品目录维护 |
 | src/main/java/cn/zhijian/shop/admin/ShipmentEmailService.java | 发货确认邮件与重试 |
+| src/main/java/cn/zhijian/shop/admin/SalesReportService.java | 按付款日期与商品汇总销售数据 |
 | src/main/resources/schema.sql | 账号、管理员授权、商品、购物车、订单、支付、发货与邮件记录表 |
 | src/main/resources/templates/ | 账号和管理后台页面 |
 | src/main/resources/static/css/shop.css | 网站页面样式 |
