@@ -1,0 +1,62 @@
+# Included from the http block. Replace shop.example.org with the certificate's DNS name.
+map "$request_method:$uri" $shop_auth_key {
+    default "";
+    "POST:/login" $binary_remote_addr;
+    "POST:/register" $binary_remote_addr;
+}
+limit_req_zone $shop_auth_key zone=shop_auth:1m rate=10r/m;
+
+server {
+    listen 80 default_server;
+    listen [::]:80 default_server;
+    server_name _;
+    return 404;
+}
+
+server {
+    listen 80;
+    listen [::]:80;
+    server_name shop.example.org;
+
+    location ^~ /.well-known/acme-challenge/ {
+        root /var/www/html;
+        try_files $uri =404;
+    }
+    location / {
+        return 308 https://shop.example.org$request_uri;
+    }
+}
+
+server {
+    listen 443 ssl default_server;
+    listen [::]:443 ssl default_server;
+    ssl_protocols TLSv1.2 TLSv1.3;
+    ssl_reject_handshake on;
+    return 404;
+}
+
+server {
+    listen 443 ssl;
+    listen [::]:443 ssl;
+    ssl_protocols TLSv1.2 TLSv1.3;
+    server_name shop.example.org;
+    ssl_certificate /etc/letsencrypt/live/shop.example.org/fullchain.pem;
+    ssl_certificate_key /etc/letsencrypt/live/shop.example.org/privkey.pem;
+    server_tokens off;
+    client_max_body_size 1m;
+    limit_req zone=shop_auth burst=12 nodelay;
+    limit_req_status 429;
+
+    location / {
+        proxy_pass http://127.0.0.1:8080;
+        proxy_http_version 1.1;
+        proxy_set_header Connection "";
+        proxy_set_header Host shop.example.org;
+        proxy_set_header Forwarded "";
+        proxy_set_header X-Forwarded-Host shop.example.org;
+        proxy_set_header X-Forwarded-For $remote_addr;
+        proxy_set_header X-Forwarded-Proto https;
+        proxy_set_header X-Forwarded-Port 443;
+        proxy_set_header X-Real-IP $remote_addr;
+    }
+}

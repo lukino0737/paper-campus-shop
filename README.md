@@ -27,7 +27,7 @@ export SHOP_DB_PASSWORD='你的数据库密码'
 
 在 macOS 或 Linux 上运行 `./scripts/package-release.sh`，脚本会清理构建目录、执行测试、生成可执行 JAR，并在 `target/` 下输出版本化的 `.tar.gz` 压缩包及 SHA-256 校验文件。部署机只需准备 Java 运行环境和 MySQL，无需安装 Maven。
 
-发布包包含应用、建表脚本和[部署指南](docs/deployment.md)。数据库密码和邮件凭据通过运行环境提供。
+发布包包含应用、建表脚本和[部署指南](docs/deployment.md)。数据库密码和邮件凭据通过运行环境提供。在 Ubuntu 上使用 Nginx 和 Certbot 时，参见[单机 HTTPS 部署](deploy/README.md)。
 
 ## 管理员访问
 
