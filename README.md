@@ -1,6 +1,12 @@
 # 纸间 · 校园文创商店
 
-纸间是一个校园文创商店。顾客可以用邮箱注册、登录，在账号页查看当前登录邮箱并退出。
+**《网络应用架构设计与开发》课程实验 · 题目 A**
+
+姓名　陈文涵　　学号　202430450280
+
+[访问线上商店](https://paper-campus-shop.eastasia.cloudapp.azure.com/) · [功能验收步骤](docs/acceptance.md) · [部署指南](docs/deployment.md)
+
+顾客可以按名称查找校园文创商品、加入购物车、模拟付款并查询订单。管理员可以维护目录、处理发货、重试邮件和查看销售报表。网站使用模拟支付，不会发生真实扣款。体验时请填写虚构的收货信息。
 
 ![顾客注册页面实测截图](docs/registration.png)
 
@@ -94,17 +100,29 @@ SELECT id FROM customers WHERE email = 'manager@example.org';
 
 ## 文件说明
 
+Java 源文件位于 [src/main/java/cn/zhijian/shop](src/main/java/cn/zhijian/shop)。下表中的 Java 路径相对于该目录。
+
 | 路径 | 用途 |
 | --- | --- |
-| src/main/java/cn/zhijian/shop/ShopApplication.java | 应用入口 |
-| src/main/java/cn/zhijian/shop/ShopSecurity.java | 账号认证、页面访问控制与密码编码 |
-| src/main/java/cn/zhijian/shop/customer/RegistrationController.java | 注册表单校验与顾客写入 |
-| src/main/java/cn/zhijian/shop/customer/AccountController.java | 登录页与账号页 |
-| src/main/java/cn/zhijian/shop/admin/AdminController.java | 管理后台首页 |
-| src/main/java/cn/zhijian/shop/admin/ProductController.java | 商品目录维护 |
-| src/main/java/cn/zhijian/shop/admin/ShipmentEmailService.java | 发货确认邮件与重试 |
-| src/main/java/cn/zhijian/shop/admin/SalesReportService.java | 按付款日期与商品汇总销售数据 |
-| src/main/resources/schema.sql | 账号、管理员授权、商品、购物车、订单、支付、发货与邮件记录表 |
-| src/main/resources/templates/ | 账号和管理后台页面 |
-| src/main/resources/static/css/shop.css | 网站页面样式 |
-| src/test/java/cn/zhijian/shop/customer/ | 顾客账号集成测试 |
+| ShopApplication.java | Spring Boot 应用入口 |
+| ShopSecurity.java | 登录认证、后台权限与密码编码 |
+| customer/RegistrationController.java、customer/AccountController.java | 注册校验、登录页和个人账号页 |
+| customer/StorefrontController.java | 在售商品展示与名称检索 |
+| customer/CartController.java、customer/CartService.java | 购物车增删、数量更新及库存检查 |
+| customer/CheckoutController.java、customer/Shipping.java | 收货信息校验、结算、付款入口和订单历史 |
+| customer/CheckoutService.java | 提交订单、保存成交明细、模拟付款和库存扣减 |
+| order/OrderQueries.java | 查询订单和明细，按顾客身份限制访问，付款时锁定订单 |
+| admin/AdminController.java、admin/ProductController.java | 后台入口、商品增删改和上下架 |
+| admin/AdminOrderController.java、admin/AdminOrderService.java | 按状态查询订单、确认发货、记录邮件任务 |
+| admin/ShipmentEmailService.java | 发送发货确认邮件和处理重试 |
+| admin/SalesReportController.java、admin/SalesReportService.java | 校验日期范围，按付款日期和商品统计销售数据 |
+
+| 仓库路径 | 用途 |
+| --- | --- |
+| [src/main/resources/schema.sql](src/main/resources/schema.sql) | 九张业务表及其主键、外键和唯一约束 |
+| [src/main/resources/application.properties](src/main/resources/application.properties) | 数据源、初始化和邮件配置 |
+| [src/main/resources/templates](src/main/resources/templates) | 顾客与管理后台的 Thymeleaf 模板 |
+| [src/main/resources/static/css/shop.css](src/main/resources/static/css/shop.css) | 桌面与移动端页面样式 |
+| [src/test/java/cn/zhijian/shop](src/test/java/cn/zhijian/shop) | 顾客、管理员、交易流程和报表的集成测试 |
+| [scripts/package-release.sh](scripts/package-release.sh) | 构建、测试、发布包与校验文件生成 |
+| [deploy](deploy) | Nginx 代理、MySQL 监听范围、应用配置及证书续期钩子 |
